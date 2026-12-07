@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Profile\ProfileController;
+use App\Http\Controllers\Workspace\InvitationResponseController;
 use App\Http\Controllers\Workspace\WorkspaceController;
+use App\Http\Controllers\Workspace\WorkspaceInvitationController;
 use App\Http\Controllers\Workspace\WorkspaceMemberController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +36,10 @@ Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (
                 Route::delete('/members/{member}', [WorkspaceMemberController::class, 'destroy'])->name('members.destroy');
             });
 
+            Route::post('/invitations', [WorkspaceInvitationController::class, 'store'])->name('invitations.store');
+            Route::post('/invitations/{invitation}/resend', [WorkspaceInvitationController::class, 'resend'])->name('invitations.resend');
+            Route::delete('/invitations/{invitation}', [WorkspaceInvitationController::class, 'revoke'])->name('invitations.revoke');
+
             Route::middleware('workspace.role:owner')->group(function (): void {
                 Route::post('/transfer-ownership', [WorkspaceController::class, 'transferOwnership'])->name('transfer-ownership');
                 Route::delete('/', [WorkspaceController::class, 'destroy'])->name('destroy');
@@ -49,6 +55,19 @@ Route::middleware(['auth', 'active'])->prefix('profile')->name('profile.')->grou
     Route::put('/password', [ProfileController::class, 'updatePassword'])->name('password.update');
     Route::patch('/settings', [ProfileController::class, 'updateSettings'])->name('settings.update');
     Route::delete('/', [ProfileController::class, 'destroy'])->name('destroy');
+});
+
+Route::get('/invitations/{token}', [InvitationResponseController::class, 'show'])
+    ->middleware('signed')
+    ->name('invitations.show');
+
+Route::middleware(['auth', 'active'])->group(function (): void {
+    Route::post('/invitations/{token}/accept', [InvitationResponseController::class, 'accept'])
+        ->middleware('verified')
+        ->name('invitations.accept');
+
+    Route::post('/invitations/{token}/reject', [InvitationResponseController::class, 'reject'])
+        ->name('invitations.reject');
 });
 
 require __DIR__.'/auth.php';

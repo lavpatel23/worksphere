@@ -149,13 +149,21 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Workspaces owned by this user.
-     *
      * @return HasMany<Workspace, $this>
      */
     public function ownedWorkspaces(): HasMany
     {
         return $this->hasMany(Workspace::class, 'owner_id');
+    }
+
+    /**
+     * Invitations sent by this user across workspaces.
+     *
+     * @return HasMany<WorkspaceInvitation, $this>
+     */
+    public function sentInvitations(): HasMany
+    {
+        return $this->hasMany(WorkspaceInvitation::class, 'invited_by');
     }
 
     /**

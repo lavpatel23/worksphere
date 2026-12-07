@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot:title>Members — {{ $workspace->name }}</x-slot:title>
-    <x-slot:header>{{ $workspace->name }} &middot; Team Members</x-slot:header>
+    <x-slot:header>{{ $workspace->name }} &middot; Team &amp; Invitations</x-slot:header>
 
     <div class="space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -24,5 +24,9 @@
         <x-card title="Workspace Members" description="View and manage members scoped exclusively to {{ $workspace->name }}.">
             <livewire:workspace.workspace-members-table :workspace="$workspace" />
         </x-card>
+
+        @can('viewAny', [\App\Models\WorkspaceInvitation::class, $workspace])
+            <livewire:workspace.workspace-invitations-panel :workspace="$workspace" />
+        @endcan
     </div>
 </x-app-layout>

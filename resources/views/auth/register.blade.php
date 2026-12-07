@@ -23,7 +23,7 @@
             label="Work email"
             name="email"
             type="email"
-            :value="old('email')"
+            :value="old('email', request('email'))"
             placeholder="alex@company.com"
             required
             autocomplete="username"
