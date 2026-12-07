@@ -67,10 +67,12 @@
         <x-card>
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Subscription Plan</p>
             <div class="mt-2 flex items-center justify-between">
-                <p class="text-2xl font-bold text-slate-900">Free</p>
-                <x-badge variant="neutral" size="sm">Phase 7</x-badge>
+                <p class="text-2xl font-bold text-slate-900">{{ $workspace->effectivePlan()->name }}</p>
+                @can('manageBilling', $workspace)
+                    <x-button href="{{ route('workspaces.billing.index', $workspace) }}" variant="ghost" size="sm">Manage &rarr;</x-button>
+                @endcan
             </div>
-            <p class="mt-2 text-xs text-slate-500">Workspace-owned Stripe billing in Phase 7.</p>
+            <p class="mt-2 text-xs text-slate-500">Workspace-owned Stripe subscription.</p>
         </x-card>
     </div>
 

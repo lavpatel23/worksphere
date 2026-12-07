@@ -7,6 +7,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Activity\ActivityLogger;
+use App\Services\Billing\SubscriptionFeatureService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
@@ -17,6 +18,7 @@ class AttachmentService
 {
     public function __construct(
         private readonly ActivityLogger $activityLogger,
+        private readonly SubscriptionFeatureService $featureService,
     ) {}
 
     /**
@@ -25,6 +27,7 @@ class AttachmentService
     public function upload(Model $attachable, Workspace $workspace, User $uploader, UploadedFile $file): Attachment
     {
         Gate::forUser($uploader)->authorize('create', [Attachment::class, $attachable]);
+        $this->featureService->ensureCanUploadAttachment($workspace, (int) $file->getSize());
 
         $disk = 'local';
         $directory = "workspaces/{$workspace->id}/attachments";

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Billing\BillingController;
+use App\Http\Controllers\Billing\StripeWebhookController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Profile\ProfileController;
@@ -18,6 +20,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 })->name('home');
+
+Route::get('/pricing', [BillingController::class, 'publicPricing'])->name('pricing');
+
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])
+    ->name('cashier.webhook');
 
 Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
@@ -92,6 +99,19 @@ Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (
             Route::middleware('workspace.role:owner')->group(function (): void {
                 Route::post('/transfer-ownership', [WorkspaceController::class, 'transferOwnership'])->name('transfer-ownership');
                 Route::delete('/', [WorkspaceController::class, 'destroy'])->name('destroy');
+
+                Route::prefix('billing')->name('billing.')->group(function (): void {
+                    Route::get('/', [BillingController::class, 'index'])->name('index');
+                    Route::get('/pricing', [BillingController::class, 'pricing'])->name('pricing');
+                    Route::post('/checkout', [BillingController::class, 'checkout'])->name('checkout');
+                    Route::get('/success', [BillingController::class, 'success'])->name('success');
+                    Route::get('/cancel', [BillingController::class, 'cancel'])->name('cancel');
+                    Route::post('/swap', [BillingController::class, 'swap'])->name('swap');
+                    Route::post('/cancel-subscription', [BillingController::class, 'cancelSubscription'])->name('cancel-subscription');
+                    Route::post('/resume-subscription', [BillingController::class, 'resumeSubscription'])->name('resume-subscription');
+                    Route::get('/portal', [BillingController::class, 'portal'])->name('portal');
+                    Route::get('/invoices/{invoice}', [BillingController::class, 'downloadInvoice'])->name('invoices.download');
+                });
             });
         });
     });

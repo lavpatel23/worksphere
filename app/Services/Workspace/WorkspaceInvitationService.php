@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\WorkspaceInvitationNotification;
+use App\Services\Billing\SubscriptionFeatureService;
 use App\Support\WorkspaceContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -20,6 +21,7 @@ class WorkspaceInvitationService
 {
     public function __construct(
         private readonly WorkspaceContext $workspaceContext,
+        private readonly SubscriptionFeatureService $featureService,
     ) {}
 
     /**
@@ -37,6 +39,7 @@ class WorkspaceInvitationService
         $normalizedEmail = strtolower(trim($email));
 
         Gate::forUser($inviter)->authorize('create', [WorkspaceInvitation::class, $workspace, $role]);
+        $this->featureService->ensureCanInviteMember($workspace);
 
         $alreadyMember = $workspace->members()
             ->where('users.email', $normalizedEmail)

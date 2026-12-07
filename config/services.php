@@ -41,4 +41,19 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    'stripe' => [
+        'plans' => [
+            'pro' => [
+                'product_id' => env('STRIPE_PRO_PRODUCT_ID'),
+                'monthly_price_id' => env('STRIPE_PRO_MONTHLY_PRICE_ID'),
+                'annual_price_id' => env('STRIPE_PRO_ANNUAL_PRICE_ID'),
+            ],
+            'enterprise' => [
+                'product_id' => env('STRIPE_ENTERPRISE_PRODUCT_ID'),
+                'monthly_price_id' => env('STRIPE_ENTERPRISE_MONTHLY_PRICE_ID'),
+                'annual_price_id' => env('STRIPE_ENTERPRISE_ANNUAL_PRICE_ID'),
+            ],
+        ],
+    ],
+
 ];

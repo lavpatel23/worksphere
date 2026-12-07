@@ -10,6 +10,7 @@ use App\Models\Project;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Notifications\ProjectAssignedNotification;
+use App\Services\Billing\SubscriptionFeatureService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -18,6 +19,10 @@ use Illuminate\Validation\ValidationException;
 
 class ProjectService
 {
+    public function __construct(
+        private readonly SubscriptionFeatureService $featureService,
+    ) {}
+
     /**
      * Create a new project scoped to the workspace and assign initial members.
      *
@@ -38,6 +43,7 @@ class ProjectService
     public function createProject(Workspace $workspace, User $actor, array $data): Project
     {
         Gate::forUser($actor)->authorize('create', [Project::class, $workspace]);
+        $this->featureService->ensureCanCreateProject($workspace);
 
         $managerId = $data['project_manager_id'] ?? null;
 

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Cashier\Billable;
 
 #[Fillable([
     'name',
@@ -27,7 +28,7 @@ use Illuminate\Support\Str;
 class Workspace extends Model
 {
     /** @use HasFactory<WorkspaceFactory> */
-    use HasFactory, SoftDeletes;
+    use Billable, HasFactory, SoftDeletes;
 
     /**
      * Get the route key for implicit model binding.
@@ -47,7 +48,70 @@ class Workspace extends Model
         return [
             'status' => WorkspaceStatus::class,
             'settings' => 'array',
+            'trial_ends_at' => 'datetime',
+            'grace_period_ends_at' => 'datetime',
         ];
+    }
+
+    /**
+     * @return BelongsTo<Plan, $this>
+     */
+    public function plan(): BelongsTo
+    {
+        return $this->belongsTo(Plan::class);
+    }
+
+    /**
+     * @return HasMany<BillingEvent, $this>
+     */
+    public function billingEvents(): HasMany
+    {
+        return $this->hasMany(BillingEvent::class);
+    }
+
+    /**
+     * Get the customer name sent to Stripe when creating/syncing a Stripe Customer.
+     */
+    public function stripeName(): ?string
+    {
+        return $this->name;
+    }
+
+    /**
+     * Get the customer email sent to Stripe (always the Workspace Owner's email).
+     */
+    public function stripeEmail(): ?string
+    {
+        $this->loadMissing('owner');
+
+        return $this->owner?->email;
+    }
+
+    /**
+     * Determine whether the workspace is currently within a failed-payment grace period.
+     */
+    public function inPaymentGracePeriod(): bool
+    {
+        return $this->grace_period_ends_at !== null && $this->grace_period_ends_at->isFuture();
+    }
+
+    /**
+     * Resolve the workspace's effective subscription plan, falling back to Free.
+     */
+    public function effectivePlan(): Plan
+    {
+        if ($this->plan_id !== null) {
+            $this->loadMissing(['plan', 'subscriptions']);
+            $subscription = $this->subscription('default');
+
+            if ($subscription === null || $subscription->valid() || $this->inPaymentGracePeriod()) {
+                if ($this->plan !== null) {
+                    return $this->plan;
+                }
+            }
+        }
+
+        return Plan::freePlan();
     }
 
     /**

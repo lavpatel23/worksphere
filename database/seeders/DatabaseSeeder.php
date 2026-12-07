@@ -12,6 +12,7 @@ use App\Enums\TaskStatus;
 use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceStatus;
 use App\Models\Milestone;
+use App\Models\Plan;
 use App\Models\Project;
 use App\Models\Task;
 use App\Models\TaskLabel;
@@ -31,6 +32,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call(PlanSeeder::class);
+        $freePlan = Plan::freePlan();
+
         $platformAdmin = User::query()->firstOrNew([
             'email' => 'admin@worksphere.test',
         ]);
@@ -78,6 +82,7 @@ class DatabaseSeeder extends Seeder
                 'uuid' => (string) Str::uuid(),
                 'owner_id' => $demoMember->id,
                 'status' => WorkspaceStatus::Active,
+                'plan_id' => $freePlan->id,
             ])->save();
 
             $acme->members()->syncWithoutDetaching([
@@ -113,6 +118,7 @@ class DatabaseSeeder extends Seeder
                 'uuid' => (string) Str::uuid(),
                 'owner_id' => $platformAdmin->id,
                 'status' => WorkspaceStatus::Active,
+                'plan_id' => $freePlan->id,
             ])->save();
 
             $worksphereCore->members()->syncWithoutDetaching([

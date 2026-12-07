@@ -4,12 +4,14 @@ use App\Enums\InvitationStatus;
 use App\Enums\WorkspaceRole;
 use App\Livewire\Workspace\WorkspaceInvitationsPanel;
 use App\Mail\WorkspaceInvitationMail;
+use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvitation;
 use App\Notifications\InvitationAcceptedNotification;
 use App\Notifications\WorkspaceInvitationNotification;
 use App\Services\Workspace\WorkspaceInvitationService;
+use Database\Seeders\PlanSeeder;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -72,8 +74,12 @@ test('invitation permissions enforce workspace roles and pm invitation setting',
     $pm = User::factory()->create();
     $member = User::factory()->create();
 
+    $this->seed(PlanSeeder::class);
+    $proPlan = Plan::query()->where('slug', 'pro')->firstOrFail();
+
     $workspace = Workspace::factory()->create([
         'owner_id' => $owner->id,
+        'plan_id' => $proPlan->id,
         'settings' => [
             'timezone' => 'UTC',
             'date_format' => 'M j, Y',

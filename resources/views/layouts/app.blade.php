@@ -174,25 +174,23 @@
                                 <span>Workspace Settings</span>
                             </a>
                         @endif
-                    </div>
-                @endif
-
-                <div class="pt-4">
-                    <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Upcoming Modules
-                    </p>
-                    <div class="space-y-1 opacity-60">
-                        <div class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-500">
-                            <span class="flex items-center gap-3">
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        @if (($currentWorkspaceRole ?? null)?->canManageBilling())
+                            <a
+                                href="{{ route('workspaces.billing.index', $currentWorkspace) }}"
+                                @class([
+                                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                                    'bg-indigo-50 text-indigo-700' => request()->routeIs('workspaces.billing.*'),
+                                    'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! request()->routeIs('workspaces.billing.*'),
+                                ])
+                            >
+                                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                                 </svg>
-                                Billing &amp; Plans
-                            </span>
-                            <span class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Ph 7</span>
-                        </div>
+                                <span>Billing &amp; Plans</span>
+                            </a>
+                        @endif
                     </div>
-                </div>
+                @endif
             </nav>
 
             <!-- Sidebar Footer -->

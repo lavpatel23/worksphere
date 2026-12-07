@@ -14,6 +14,9 @@
             </a>
 
             <div class="flex items-center gap-3">
+                <x-button href="{{ route('pricing') }}" variant="ghost">
+                    Pricing
+                </x-button>
                 @auth
                     <x-button href="{{ route('dashboard') }}" variant="primary">
                         Open Dashboard

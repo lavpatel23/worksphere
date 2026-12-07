@@ -4,6 +4,7 @@ namespace App\Services\Workspace;
 
 use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceStatus;
+use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceUser;
@@ -51,6 +52,7 @@ class WorkspaceService
                 'uuid' => (string) Str::uuid(),
                 'owner_id' => $owner->id,
                 'status' => WorkspaceStatus::Active,
+                'plan_id' => Plan::freePlan()->id,
             ])->save();
 
             if ($logo !== null) {
