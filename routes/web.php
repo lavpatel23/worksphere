@@ -2,14 +2,44 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Profile\ProfileController;
+use App\Http\Controllers\Workspace\WorkspaceController;
+use App\Http\Controllers\Workspace\WorkspaceMemberController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
-Route::middleware(['auth', 'active', 'verified'])->group(function (): void {
+Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    Route::prefix('workspaces')->name('workspaces.')->group(function (): void {
+        Route::get('/', [WorkspaceController::class, 'index'])->name('index');
+        Route::get('/create', [WorkspaceController::class, 'create'])->name('create');
+        Route::post('/', [WorkspaceController::class, 'store'])->name('store');
+
+        Route::prefix('{workspace}')->group(function (): void {
+            Route::get('/', [WorkspaceController::class, 'show'])->name('show');
+            Route::post('/switch', [WorkspaceController::class, 'switch'])->name('switch');
+
+            Route::get('/members', [WorkspaceMemberController::class, 'index'])->name('members.index');
+            Route::post('/leave', [WorkspaceMemberController::class, 'leave'])->name('leave');
+
+            Route::middleware('workspace.role:owner,admin')->group(function (): void {
+                Route::get('/settings', [WorkspaceController::class, 'edit'])->name('edit');
+                Route::patch('/settings', [WorkspaceController::class, 'update'])->name('update');
+                Route::delete('/logo', [WorkspaceController::class, 'destroyLogo'])->name('logo.destroy');
+
+                Route::patch('/members/{member}', [WorkspaceMemberController::class, 'update'])->name('members.update');
+                Route::delete('/members/{member}', [WorkspaceMemberController::class, 'destroy'])->name('members.destroy');
+            });
+
+            Route::middleware('workspace.role:owner')->group(function (): void {
+                Route::post('/transfer-ownership', [WorkspaceController::class, 'transferOwnership'])->name('transfer-ownership');
+                Route::delete('/', [WorkspaceController::class, 'destroy'])->name('destroy');
+            });
+        });
+    });
 });
 
 Route::middleware(['auth', 'active'])->prefix('profile')->name('profile.')->group(function (): void {

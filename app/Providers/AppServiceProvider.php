@@ -2,12 +2,15 @@
 
 namespace App\Providers;
 
+use App\Support\WorkspaceContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View as BladeView;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -16,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(WorkspaceContext::class);
     }
 
     /**
@@ -37,6 +40,15 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('login', function (Request $request): Limit {
             return Limit::perMinute(5)->by($request->string('email')->lower()->toString().'|'.$request->ip());
+        });
+
+        View::composer('layouts.app', function (BladeView $view): void {
+            $context = app(WorkspaceContext::class);
+
+            $view->with([
+                'currentWorkspace' => $context->get(),
+                'currentWorkspaceRole' => $context->role(),
+            ]);
         });
     }
 }

@@ -23,8 +23,17 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-3">
+                @if ($currentWorkspace)
+                    <x-button href="{{ route('workspaces.show', $currentWorkspace) }}">
+                        Open {{ $currentWorkspace->name }}
+                    </x-button>
+                @else
+                    <x-button href="{{ route('workspaces.create') }}">
+                        + Create Workspace
+                    </x-button>
+                @endif
                 <x-button href="{{ route('profile.edit') }}" variant="secondary">
-                    Manage Profile &amp; Security
+                    Profile &amp; Security
                 </x-button>
             </div>
         </div>
@@ -65,10 +74,20 @@
         <x-card>
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Workspaces</p>
             <div class="mt-2 flex items-center justify-between">
-                <p class="text-2xl font-bold text-slate-900">0</p>
-                <x-badge variant="brand">Phase 2</x-badge>
+                <p class="text-2xl font-bold text-slate-900">{{ $workspacesCount }}</p>
+                @if ($currentWorkspaceRole)
+                    <x-badge :variant="$currentWorkspaceRole->badgeVariant()" size="sm">{{ $currentWorkspaceRole->label() }}</x-badge>
+                @else
+                    <x-badge variant="brand" size="sm">Phase 2</x-badge>
+                @endif
             </div>
-            <p class="mt-2 text-xs text-slate-500">Multi-tenant workspace engine arrives in Phase 2.</p>
+            <p class="mt-2 text-xs text-slate-500">
+                @if ($currentWorkspace)
+                    Active: {{ $currentWorkspace->name }} ({{ $currentWorkspace->members_count }} {{ Str::plural('member', $currentWorkspace->members_count) }})
+                @else
+                    Create a workspace to begin collaborating.
+                @endif
+            </p>
         </x-card>
     </div>
 

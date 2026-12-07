@@ -12,7 +12,7 @@ class AccountOverview extends Component
     public bool $showUpcomingRoadmap = false;
 
     /**
-     * Compute the user's Phase 1 onboarding checklist items and completion percentage.
+     * Compute the user's onboarding checklist items including workspace readiness.
      *
      * @return array{
      *     items: array<int, array{label: string, description: string, completed: bool, route: ?string, cta: ?string}>,
@@ -25,6 +25,7 @@ class AccountOverview extends Component
     public function onboarding(): array
     {
         $user = Auth::user();
+        $hasWorkspace = $user->workspaces()->exists();
 
         $items = [
             [
@@ -42,11 +43,11 @@ class AccountOverview extends Component
                 'cta' => filled($user->job_title) ? __('Edit') : __('Add title'),
             ],
             [
-                'label' => __('Upload profile avatar'),
-                'description' => __('Personalize task cards, comments, and workspace rosters.'),
-                'completed' => filled($user->avatar_path),
-                'route' => route('profile.edit'),
-                'cta' => filled($user->avatar_path) ? __('Update') : __('Upload photo'),
+                'label' => __('Create or join a workspace'),
+                'description' => __('Organize projects and collaborate inside isolated tenant workspaces.'),
+                'completed' => $hasWorkspace,
+                'route' => $hasWorkspace ? route('workspaces.index') : route('workspaces.create'),
+                'cta' => $hasWorkspace ? __('Manage') : __('Create workspace'),
             ],
             [
                 'label' => __('Configure timezone & alerts'),

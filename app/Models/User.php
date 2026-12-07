@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\WorkspaceRole;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -9,6 +10,9 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
@@ -142,5 +146,79 @@ class User extends Authenticatable implements MustVerifyEmail
             'security_alerts' => (bool) ($stored['security_alerts'] ?? $defaults['security_alerts']),
             'product_updates' => (bool) ($stored['product_updates'] ?? $defaults['product_updates']),
         ];
+    }
+
+    /**
+     * Workspaces owned by this user.
+     *
+     * @return HasMany<Workspace, $this>
+     */
+    public function ownedWorkspaces(): HasMany
+    {
+        return $this->hasMany(Workspace::class, 'owner_id');
+    }
+
+    /**
+     * All workspaces this user belongs to via the workspace_user pivot table.
+     *
+     * @return BelongsToMany<Workspace, $this, WorkspaceUser, 'membership'>
+     */
+    public function workspaces(): BelongsToMany
+    {
+        return $this->belongsToMany(Workspace::class, 'workspace_user')
+            ->using(WorkspaceUser::class)
+            ->as('membership')
+            ->withPivot(['id', 'role', 'joined_at', 'invited_by'])
+            ->withTimestamps();
+    }
+
+    /**
+     * The user's last selected active workspace.
+     *
+     * @return BelongsTo<Workspace, $this>
+     */
+    public function currentWorkspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class, 'current_workspace_id');
+    }
+
+    /**
+     * Resolve the user's role inside a specific workspace.
+     */
+    public function workspaceRole(Workspace $workspace): ?WorkspaceRole
+    {
+        if ($this->relationLoaded('workspaces')) {
+            $matched = $this->workspaces->firstWhere('id', $workspace->id);
+
+            return $matched?->membership?->role;
+        }
+
+        return $workspace->roleFor($this);
+    }
+
+    /**
+     * Determine whether the user is a member of the given workspace.
+     */
+    public function belongsToWorkspace(Workspace $workspace): bool
+    {
+        return $this->workspaceRole($workspace) !== null;
+    }
+
+    /**
+     * Determine whether the user holds one of the specified roles in the given workspace.
+     */
+    public function hasWorkspaceRole(Workspace $workspace, WorkspaceRole ...$roles): bool
+    {
+        $role = $this->workspaceRole($workspace);
+
+        return $role !== null && in_array($role, $roles, true);
+    }
+
+    /**
+     * Determine whether the user owns the given workspace.
+     */
+    public function ownsWorkspace(Workspace $workspace): bool
+    {
+        return (int) $workspace->owner_id === (int) $this->id;
     }
 }

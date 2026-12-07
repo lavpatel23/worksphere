@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Profile;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class DestroyAccountRequest extends FormRequest
 {
@@ -27,6 +28,23 @@ class DestroyAccountRequest extends FormRequest
 
         return [
             'password' => ['required', 'current_password'],
+        ];
+    }
+
+    /**
+     * Ensure users transfer or delete owned workspaces before deleting their account.
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                if ($this->user()?->ownedWorkspaces()->exists()) {
+                    $validator->errors()->add(
+                        'password',
+                        __('You must transfer ownership of or delete your owned workspaces before deleting your account.')
+                    );
+                }
+            },
         ];
     }
 }
