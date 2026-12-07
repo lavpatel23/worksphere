@@ -171,7 +171,7 @@ class Task extends Model
     {
         return $query->where('status', '!=', TaskStatus::Completed)
             ->whereNotNull('due_date')
-            ->whereDate('due_date', '<', today());
+            ->where('due_date', '<', today()->toDateString());
     }
 
     /**

@@ -4,6 +4,8 @@ namespace App\Policies;
 
 use App\Enums\WorkspaceRole;
 use App\Models\Attachment;
+use App\Models\Project;
+use App\Models\Task;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
@@ -13,11 +15,18 @@ class AttachmentPolicy
     {
         $attachment->loadMissing('attachable');
 
-        if ($attachment->attachable === null) {
+        $attachable = $attachment->attachable;
+        if ($attachable === null) {
             return false;
         }
 
-        return $user->can('view', $attachment->attachable);
+        if ($attachable instanceof Task) {
+            $attachable->loadMissing('project.workspace');
+        } elseif ($attachable instanceof Project) {
+            $attachable->loadMissing('workspace');
+        }
+
+        return $user->can('view', $attachable);
     }
 
     public function create(User $user, Model $attachable): bool
@@ -27,6 +36,8 @@ class AttachmentPolicy
 
     public function delete(User $user, Attachment $attachment): bool
     {
+        $attachment->loadMissing('workspace');
+
         if (! $user->belongsToWorkspace($attachment->workspace)) {
             return false;
         }

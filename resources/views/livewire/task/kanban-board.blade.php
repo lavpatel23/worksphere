@@ -199,7 +199,7 @@
                                 </div>
                             </div>
 
-                            @can('updateStatus', $task)
+                            @if ($this->canManageTasks || ($this->project->workspace->isActive() && $task->isAssignedTo(auth()->user())))
                                 <div class="pt-1">
                                     <select
                                         aria-label="Move {{ $task->title }} status"
@@ -213,7 +213,7 @@
                                         @endforeach
                                     </select>
                                 </div>
-                            @endcan
+                            @endif
                         </div>
                     @empty
                         <div class="rounded-lg border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">

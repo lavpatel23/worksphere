@@ -33,8 +33,9 @@ class ProjectController extends Controller
                 $search = '%'.trim((string) $request->input('search')).'%';
                 $q->where(fn ($sub) => $sub->where('name', 'like', $search)->orWhere('code', 'like', $search));
             })
-            ->with(['projectManager', 'milestones', 'tasks'])
-            ->withCount(['tasks', 'members'])
+            ->with(['projectManager'])
+            ->withProgressCounts()
+            ->withCount('members')
             ->latest('created_at');
 
         return ProjectResource::collection($query->paginate($perPage));

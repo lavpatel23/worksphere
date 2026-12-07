@@ -200,6 +200,22 @@ class Project extends Model
     }
 
     /**
+     * Eagerly aggregate task and milestone counts for zero-hydration progress calculation.
+     *
+     * @param  Builder<Project>  $query
+     * @return Builder<Project>
+     */
+    public function scopeWithProgressCounts(Builder $query): Builder
+    {
+        return $query->withCount([
+            'tasks',
+            'tasks as completed_tasks_count' => fn (Builder $taskQuery): Builder => $taskQuery->where('status', TaskStatus::Completed),
+            'milestones',
+            'milestones as completed_milestones_count' => fn (Builder $milestoneQuery): Builder => $milestoneQuery->where('status', MilestoneStatus::Completed),
+        ]);
+    }
+
+    /**
      * Compute project progress percentage (0-100) based on the configured progress_method.
      *
      * - Manual: uses manual_progress directly (0..100).
@@ -222,32 +238,20 @@ class Project extends Model
         }
 
         if ($this->progress_method === ProjectProgressMethod::Milestones) {
-            $total = $this->relationLoaded('milestones')
-                ? $this->milestones->count()
-                : $this->milestones()->count();
+            [$total, $completed] = $this->resolveMilestoneCounts();
 
             if ($total === 0) {
                 return $this->status === ProjectStatus::Completed ? 100 : 0;
             }
-
-            $completed = $this->relationLoaded('milestones')
-                ? $this->milestones->where('status', MilestoneStatus::Completed)->count()
-                : $this->milestones()->where('status', MilestoneStatus::Completed)->count();
 
             return (int) round(($completed / $total) * 100);
         }
 
         // Tasks progress method: compute percentage of completed tasks;
         // if no tasks exist yet, fall back to Completed status or milestone completion.
-        $totalTasks = $this->relationLoaded('tasks')
-            ? $this->tasks->count()
-            : $this->tasks()->count();
+        [$totalTasks, $completedTasks] = $this->resolveTaskCounts();
 
         if ($totalTasks > 0) {
-            $completedTasks = $this->relationLoaded('tasks')
-                ? $this->tasks->where('status', TaskStatus::Completed)->count()
-                : $this->tasks()->where('status', TaskStatus::Completed)->count();
-
             return (int) round(($completedTasks / $totalTasks) * 100);
         }
 
@@ -255,19 +259,57 @@ class Project extends Model
             return 100;
         }
 
-        $totalMilestones = $this->relationLoaded('milestones')
-            ? $this->milestones->count()
-            : $this->milestones()->count();
+        [$totalMilestones, $completedMilestones] = $this->resolveMilestoneCounts();
 
         if ($totalMilestones > 0) {
-            $completedMilestones = $this->relationLoaded('milestones')
-                ? $this->milestones->where('status', MilestoneStatus::Completed)->count()
-                : $this->milestones()->where('status', MilestoneStatus::Completed)->count();
-
             return (int) round(($completedMilestones / $totalMilestones) * 100);
         }
 
         return max(0, min(100, (int) $this->manual_progress));
+    }
+
+    /**
+     * @return array{0: int, 1: int}
+     */
+    private function resolveTaskCounts(): array
+    {
+        if (array_key_exists('tasks_count', $this->attributes) && array_key_exists('completed_tasks_count', $this->attributes)) {
+            return [(int) $this->attributes['tasks_count'], (int) $this->attributes['completed_tasks_count']];
+        }
+
+        if ($this->relationLoaded('tasks')) {
+            return [
+                $this->tasks->count(),
+                $this->tasks->where('status', TaskStatus::Completed)->count(),
+            ];
+        }
+
+        return [
+            $this->tasks()->count(),
+            $this->tasks()->where('status', TaskStatus::Completed)->count(),
+        ];
+    }
+
+    /**
+     * @return array{0: int, 1: int}
+     */
+    private function resolveMilestoneCounts(): array
+    {
+        if (array_key_exists('milestones_count', $this->attributes) && array_key_exists('completed_milestones_count', $this->attributes)) {
+            return [(int) $this->attributes['milestones_count'], (int) $this->attributes['completed_milestones_count']];
+        }
+
+        if ($this->relationLoaded('milestones')) {
+            return [
+                $this->milestones->count(),
+                $this->milestones->where('status', MilestoneStatus::Completed)->count(),
+            ];
+        }
+
+        return [
+            $this->milestones()->count(),
+            $this->milestones()->where('status', MilestoneStatus::Completed)->count(),
+        ];
     }
 
     public function isArchived(): bool

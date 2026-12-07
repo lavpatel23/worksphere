@@ -77,7 +77,7 @@ class Milestone extends Model
     {
         return $query->where('status', '!=', MilestoneStatus::Completed)
             ->whereNotNull('due_date')
-            ->whereDate('due_date', '<', today());
+            ->where('due_date', '<', today()->toDateString());
     }
 
     /**

@@ -77,7 +77,7 @@ class WorkspaceAnalyticsService
                 $projects = Project::query()
                     ->forWorkspace($workspace)
                     ->notArchived()
-                    ->with(['milestones', 'tasks'])
+                    ->withProgressCounts()
                     ->orderByDesc('updated_at')
                     ->limit(8)
                     ->get();
@@ -111,6 +111,7 @@ class WorkspaceAnalyticsService
      */
     public function upcomingDeadlines(Workspace $workspace, int $days = 7): array
     {
+        $startDate = today()->toDateString();
         $endDate = today()->addDays($days)->toDateString();
 
         $tasks = Task::query()
@@ -118,8 +119,7 @@ class WorkspaceAnalyticsService
             ->with(['project', 'assignees'])
             ->where('status', '!=', TaskStatus::Completed)
             ->whereNotNull('due_date')
-            ->whereDate('due_date', '>=', today()->toDateString())
-            ->whereDate('due_date', '<=', $endDate)
+            ->whereBetween('due_date', [$startDate, $endDate])
             ->orderBy('due_date')
             ->limit(10)
             ->get();
@@ -128,8 +128,7 @@ class WorkspaceAnalyticsService
             ->forWorkspace($workspace)
             ->with(['project', 'tasks'])
             ->whereNotNull('due_date')
-            ->whereDate('due_date', '>=', today()->toDateString())
-            ->whereDate('due_date', '<=', $endDate)
+            ->whereBetween('due_date', [$startDate, $endDate])
             ->orderBy('due_date')
             ->limit(6)
             ->get();

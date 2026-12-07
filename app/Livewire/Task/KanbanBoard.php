@@ -60,8 +60,17 @@ class KanbanBoard extends Component
     public function project(): Project
     {
         return Project::query()
-            ->with(['workspace', 'milestones'])
+            ->with([
+                'workspace.memberships' => fn ($q) => $q->where('user_id', Auth::id()),
+                'milestones',
+            ])
             ->findOrFail($this->projectId);
+    }
+
+    #[Computed]
+    public function canManageTasks(): bool
+    {
+        return Gate::allows('update', $this->project);
     }
 
     /**

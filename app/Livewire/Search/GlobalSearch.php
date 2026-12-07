@@ -67,14 +67,12 @@ class GlobalSearch extends Component
             ->limit(5)
             ->get();
 
-        $visibleProjectIds = Project::query()
-            ->forWorkspace($workspace)
-            ->visibleTo($user, $workspace)
-            ->pluck('id');
-
         $tasks = Task::query()
             ->forWorkspace($workspace)
-            ->whereIn('project_id', $visibleProjectIds)
+            ->whereIn('project_id', Project::query()
+                ->select('id')
+                ->forWorkspace($workspace)
+                ->visibleTo($user, $workspace))
             ->with('project')
             ->search($term)
             ->limit(6)
