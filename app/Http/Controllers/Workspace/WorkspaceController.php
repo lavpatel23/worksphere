@@ -77,7 +77,7 @@ class WorkspaceController extends Controller
         Gate::authorize('view', $workspace);
 
         $workspace->load(['owner', 'members' => fn ($query) => $query->orderBy('users.name')->limit(6)]);
-        $workspace->loadCount('members');
+        $workspace->loadCount(['members', 'projects']);
 
         return view('workspaces.show', [
             'workspace' => $workspace,

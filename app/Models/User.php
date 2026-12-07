@@ -167,6 +167,30 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Projects where this user is assigned as Project Manager.
+     *
+     * @return HasMany<Project, $this>
+     */
+    public function managedProjects(): HasMany
+    {
+        return $this->hasMany(Project::class, 'project_manager_id');
+    }
+
+    /**
+     * Projects this user is assigned to as a project member.
+     *
+     * @return BelongsToMany<Project, $this, ProjectMember, 'projectMembership'>
+     */
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class, 'project_members')
+            ->using(ProjectMember::class)
+            ->as('projectMembership')
+            ->withPivot(['id', 'workspace_id', 'role', 'added_by'])
+            ->withTimestamps();
+    }
+
+    /**
      * All workspaces this user belongs to via the workspace_user pivot table.
      *
      * @return BelongsToMany<Workspace, $this, WorkspaceUser, 'membership'>

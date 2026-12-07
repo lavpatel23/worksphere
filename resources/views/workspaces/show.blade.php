@@ -25,6 +25,9 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
+                <x-button href="{{ route('workspaces.projects.index', $workspace) }}" variant="secondary">
+                    Projects ({{ $workspace->projects_count }})
+                </x-button>
                 <x-button href="{{ route('workspaces.members.index', $workspace) }}" variant="secondary">
                     Team Members ({{ $workspace->members_count }})
                 </x-button>
@@ -53,12 +56,12 @@
         </x-card>
 
         <x-card>
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Projects</p>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Workspace Projects</p>
             <div class="mt-2 flex items-center justify-between">
-                <p class="text-2xl font-bold text-slate-900">0</p>
-                <x-badge variant="brand" size="sm">Phase 4</x-badge>
+                <p class="text-2xl font-bold text-slate-900">{{ $workspace->projects_count }}</p>
+                <x-button href="{{ route('workspaces.projects.index', $workspace) }}" variant="ghost" size="sm">View &rarr;</x-button>
             </div>
-            <p class="mt-2 text-xs text-slate-500">Projects &amp; milestones arrive in Phase 4.</p>
+            <p class="mt-2 text-xs text-slate-500">Kanban task boards arrive in Phase 5.</p>
         </x-card>
 
         <x-card>

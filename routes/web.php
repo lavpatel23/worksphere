@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Profile\ProfileController;
+use App\Http\Controllers\Project\MilestoneController;
+use App\Http\Controllers\Project\ProjectController;
+use App\Http\Controllers\Project\ProjectMemberController;
 use App\Http\Controllers\Workspace\InvitationResponseController;
 use App\Http\Controllers\Workspace\WorkspaceController;
 use App\Http\Controllers\Workspace\WorkspaceInvitationController;
@@ -39,6 +42,26 @@ Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (
             Route::post('/invitations', [WorkspaceInvitationController::class, 'store'])->name('invitations.store');
             Route::post('/invitations/{invitation}/resend', [WorkspaceInvitationController::class, 'resend'])->name('invitations.resend');
             Route::delete('/invitations/{invitation}', [WorkspaceInvitationController::class, 'revoke'])->name('invitations.revoke');
+
+            Route::scopeBindings()->prefix('projects')->name('projects.')->group(function (): void {
+                Route::get('/', [ProjectController::class, 'index'])->name('index');
+                Route::get('/create', [ProjectController::class, 'create'])->name('create');
+                Route::post('/', [ProjectController::class, 'store'])->name('store');
+                Route::get('/{project}', [ProjectController::class, 'show'])->name('show');
+                Route::get('/{project}/edit', [ProjectController::class, 'edit'])->name('edit');
+                Route::patch('/{project}', [ProjectController::class, 'update'])->name('update');
+                Route::post('/{project}/archive', [ProjectController::class, 'archive'])->name('archive');
+                Route::post('/{project}/restore', [ProjectController::class, 'restore'])->name('restore');
+                Route::delete('/{project}', [ProjectController::class, 'destroy'])->name('destroy');
+
+                Route::post('/{project}/members', [ProjectMemberController::class, 'store'])->name('members.store');
+                Route::delete('/{project}/members/{member}', [ProjectMemberController::class, 'destroy'])->name('members.destroy');
+
+                Route::post('/{project}/milestones', [MilestoneController::class, 'store'])->name('milestones.store');
+                Route::patch('/{project}/milestones/{milestone}', [MilestoneController::class, 'update'])->name('milestones.update');
+                Route::post('/{project}/milestones/{milestone}/toggle', [MilestoneController::class, 'toggle'])->name('milestones.toggle');
+                Route::delete('/{project}/milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('milestones.destroy');
+            });
 
             Route::middleware('workspace.role:owner')->group(function (): void {
                 Route::post('/transfer-ownership', [WorkspaceController::class, 'transferOwnership'])->name('transfer-ownership');

@@ -117,6 +117,20 @@
                         </a>
 
                         <a
+                            href="{{ route('workspaces.projects.index', $currentWorkspace) }}"
+                            @class([
+                                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                                'bg-indigo-50 text-indigo-700' => request()->routeIs('workspaces.projects.*'),
+                                'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! request()->routeIs('workspaces.projects.*'),
+                            ])
+                        >
+                            <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                            </svg>
+                            <span>Projects</span>
+                        </a>
+
+                        <a
                             href="{{ route('workspaces.members.index', $currentWorkspace) }}"
                             @class([
                                 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',

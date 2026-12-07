@@ -2,8 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Enums\MilestoneStatus;
+use App\Enums\ProjectPriority;
+use App\Enums\ProjectProgressMethod;
+use App\Enums\ProjectStatus;
+use App\Enums\ProjectVisibility;
 use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceStatus;
+use App\Models\Milestone;
+use App\Models\Project;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -124,6 +131,73 @@ class DatabaseSeeder extends Seeder
 
         if ($platformAdmin->current_workspace_id === null) {
             $platformAdmin->forceFill(['current_workspace_id' => $worksphereCore->id])->save();
+        }
+
+        $sampleProject = Project::query()->firstOrNew([
+            'workspace_id' => $acme->id,
+            'slug' => 'worksphere-platform-v1',
+        ]);
+
+        if (! $sampleProject->exists) {
+            $sampleProject->fill([
+                'name' => 'WorkSphere Platform v1',
+                'code' => 'WSV1',
+                'description' => 'Core multi-tenant SaaS architecture and customer onboarding release.',
+                'project_manager_id' => $demoMember->id,
+                'status' => ProjectStatus::InProgress,
+                'priority' => ProjectPriority::High,
+                'visibility' => ProjectVisibility::Workspace,
+                'progress_method' => ProjectProgressMethod::Milestones,
+                'start_date' => now()->subDays(7)->toDateString(),
+                'end_date' => now()->addDays(30)->toDateString(),
+            ]);
+            $sampleProject->forceFill([
+                'uuid' => (string) Str::uuid(),
+                'workspace_id' => $acme->id,
+                'created_by' => $demoMember->id,
+            ])->save();
+
+            $sampleProject->members()->syncWithoutDetaching([
+                $demoMember->id => [
+                    'workspace_id' => $acme->id,
+                    'role' => 'manager',
+                    'added_by' => $demoMember->id,
+                ],
+                $platformAdmin->id => [
+                    'workspace_id' => $acme->id,
+                    'role' => 'member',
+                    'added_by' => $demoMember->id,
+                ],
+            ]);
+
+            $m1 = new Milestone([
+                'title' => 'Tenant Isolation & Auth Foundation',
+                'description' => 'Complete workspace boundaries and role policies.',
+                'status' => MilestoneStatus::Completed,
+                'start_date' => now()->subDays(7)->toDateString(),
+                'due_date' => now()->toDateString(),
+            ]);
+            $m1->forceFill([
+                'uuid' => (string) Str::uuid(),
+                'workspace_id' => $acme->id,
+                'project_id' => $sampleProject->id,
+                'created_by' => $demoMember->id,
+                'completed_at' => now(),
+            ])->save();
+
+            $m2 = new Milestone([
+                'title' => 'Kanban Tasks & Collaboration Rollout',
+                'description' => 'Launch interactive Kanban board and task discussions.',
+                'status' => MilestoneStatus::InProgress,
+                'start_date' => now()->addDay()->toDateString(),
+                'due_date' => now()->addDays(21)->toDateString(),
+            ]);
+            $m2->forceFill([
+                'uuid' => (string) Str::uuid(),
+                'workspace_id' => $acme->id,
+                'project_id' => $sampleProject->id,
+                'created_by' => $demoMember->id,
+            ])->save();
         }
     }
 }
