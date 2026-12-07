@@ -73,7 +73,7 @@ class ProjectDirectory extends Component
         return Project::query()
             ->forWorkspace($this->workspace)
             ->visibleTo(Auth::user(), $this->workspace)
-            ->with(['projectManager', 'milestones'])
+            ->with(['projectManager', 'milestones', 'tasks'])
             ->withCount(['members', 'milestones'])
             ->search($this->search)
             ->when($this->statusFilter !== '', fn ($q) => $q->where('status', $this->statusFilter))

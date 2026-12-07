@@ -57,7 +57,7 @@ class ProjectMilestonesPanel extends Component
     {
         return $this->project
             ->milestones()
-            ->with(['project.workspace'])
+            ->with(['project.workspace', 'tasks'])
             ->orderByRaw('due_date IS NULL, due_date ASC')
             ->orderBy('created_at')
             ->get();

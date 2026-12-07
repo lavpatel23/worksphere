@@ -7,6 +7,7 @@ use App\Enums\ProjectPriority;
 use App\Enums\ProjectProgressMethod;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectVisibility;
+use App\Enums\TaskStatus;
 use App\Enums\WorkspaceRole;
 use App\Models\Concerns\BelongsToWorkspace;
 use Database\Factories\ProjectFactory;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
@@ -100,6 +102,30 @@ class Project extends Model
     public function milestones(): HasMany
     {
         return $this->hasMany(Milestone::class);
+    }
+
+    /**
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    /**
+     * @return MorphMany<Comment, $this>
+     */
+    public function comments(): MorphMany
+    {
+        return $this->morphMany(Comment::class, 'commentable');
+    }
+
+    /**
+     * @return MorphMany<Attachment, $this>
+     */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
     }
 
     /**
@@ -211,8 +237,20 @@ class Project extends Model
             return (int) round(($completed / $total) * 100);
         }
 
-        // Tasks progress method: if tasks exist (Phase 5+), task completion takes precedence;
-        // until then, reflect Completed status or fall back to milestone completion if present.
+        // Tasks progress method: compute percentage of completed tasks;
+        // if no tasks exist yet, fall back to Completed status or milestone completion.
+        $totalTasks = $this->relationLoaded('tasks')
+            ? $this->tasks->count()
+            : $this->tasks()->count();
+
+        if ($totalTasks > 0) {
+            $completedTasks = $this->relationLoaded('tasks')
+                ? $this->tasks->where('status', TaskStatus::Completed)->count()
+                : $this->tasks()->where('status', TaskStatus::Completed)->count();
+
+            return (int) round(($completedTasks / $totalTasks) * 100);
+        }
+
         if ($this->status === ProjectStatus::Completed) {
             return 100;
         }

@@ -5,6 +5,9 @@ use App\Http\Controllers\Profile\ProfileController;
 use App\Http\Controllers\Project\MilestoneController;
 use App\Http\Controllers\Project\ProjectController;
 use App\Http\Controllers\Project\ProjectMemberController;
+use App\Http\Controllers\Task\AttachmentController;
+use App\Http\Controllers\Task\TaskCommentController;
+use App\Http\Controllers\Task\TaskController;
 use App\Http\Controllers\Workspace\InvitationResponseController;
 use App\Http\Controllers\Workspace\WorkspaceController;
 use App\Http\Controllers\Workspace\WorkspaceInvitationController;
@@ -61,7 +64,29 @@ Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (
                 Route::patch('/{project}/milestones/{milestone}', [MilestoneController::class, 'update'])->name('milestones.update');
                 Route::post('/{project}/milestones/{milestone}/toggle', [MilestoneController::class, 'toggle'])->name('milestones.toggle');
                 Route::delete('/{project}/milestones/{milestone}', [MilestoneController::class, 'destroy'])->name('milestones.destroy');
+
+                Route::post('/{project}/documents', [AttachmentController::class, 'storeOnProject'])->name('documents.store');
+
+                Route::prefix('/{project}/tasks')->name('tasks.')->group(function (): void {
+                    Route::get('/', [TaskController::class, 'index'])->name('index');
+                    Route::get('/create', [TaskController::class, 'create'])->name('create');
+                    Route::post('/', [TaskController::class, 'store'])->name('store');
+                    Route::get('/{task}', [TaskController::class, 'show'])->name('show');
+                    Route::get('/{task}/edit', [TaskController::class, 'edit'])->name('edit');
+                    Route::patch('/{task}', [TaskController::class, 'update'])->name('update');
+                    Route::patch('/{task}/status', [TaskController::class, 'updateStatus'])->name('status');
+                    Route::delete('/{task}', [TaskController::class, 'destroy'])->name('destroy');
+
+                    Route::post('/{task}/comments', [TaskCommentController::class, 'store'])->name('comments.store');
+                    Route::patch('/{task}/comments/{comment}', [TaskCommentController::class, 'update'])->name('comments.update');
+                    Route::delete('/{task}/comments/{comment}', [TaskCommentController::class, 'destroy'])->name('comments.destroy');
+
+                    Route::post('/{task}/attachments', [AttachmentController::class, 'storeOnTask'])->name('attachments.store');
+                });
             });
+
+            Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])->name('attachments.download');
+            Route::delete('/attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
 
             Route::middleware('workspace.role:owner')->group(function (): void {
                 Route::post('/transfer-ownership', [WorkspaceController::class, 'transferOwnership'])->name('transfer-ownership');

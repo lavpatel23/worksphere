@@ -171,15 +171,6 @@
                         <div class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-500">
                             <span class="flex items-center gap-3">
                                 <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" />
-                                </svg>
-                                Projects &amp; Kanban
-                            </span>
-                            <span class="text-[10px] font-medium uppercase tracking-wide text-slate-400">Ph 4-5</span>
-                        </div>
-                        <div class="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-500">
-                            <span class="flex items-center gap-3">
-                                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
                                 </svg>
                                 Billing &amp; Plans

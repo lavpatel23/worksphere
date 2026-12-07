@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\MilestoneStatus;
+use App\Enums\TaskStatus;
 use App\Models\Concerns\BelongsToWorkspace;
 use Database\Factories\MilestoneFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'title',
@@ -58,6 +60,14 @@ class Milestone extends Model
     }
 
     /**
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
+
+    /**
      * Scope query to overdue incomplete milestones.
      *
      * @param  Builder<Milestone>  $query
@@ -76,10 +86,24 @@ class Milestone extends Model
     protected function progress(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => match ($this->status) {
-                MilestoneStatus::Completed => 100,
-                MilestoneStatus::InProgress => 50,
-                MilestoneStatus::Pending => 0,
+            get: function (): int {
+                $totalTasks = $this->relationLoaded('tasks')
+                    ? $this->tasks->count()
+                    : $this->tasks()->count();
+
+                if ($totalTasks > 0) {
+                    $completedTasks = $this->relationLoaded('tasks')
+                        ? $this->tasks->where('status', TaskStatus::Completed)->count()
+                        : $this->tasks()->where('status', TaskStatus::Completed)->count();
+
+                    return (int) round(($completedTasks / $totalTasks) * 100);
+                }
+
+                return match ($this->status) {
+                    MilestoneStatus::Completed => 100,
+                    MilestoneStatus::InProgress => 50,
+                    MilestoneStatus::Pending => 0,
+                };
             },
         );
     }

@@ -7,10 +7,14 @@ use App\Enums\ProjectPriority;
 use App\Enums\ProjectProgressMethod;
 use App\Enums\ProjectStatus;
 use App\Enums\ProjectVisibility;
+use App\Enums\TaskPriority;
+use App\Enums\TaskStatus;
 use App\Enums\WorkspaceRole;
 use App\Enums\WorkspaceStatus;
 use App\Models\Milestone;
 use App\Models\Project;
+use App\Models\Task;
+use App\Models\TaskLabel;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -198,6 +202,36 @@ class DatabaseSeeder extends Seeder
                 'project_id' => $sampleProject->id,
                 'created_by' => $demoMember->id,
             ])->save();
+
+            $backendLabel = TaskLabel::query()->firstOrNew([
+                'workspace_id' => $acme->id,
+                'name' => 'Backend',
+            ]);
+            if (! $backendLabel->exists) {
+                $backendLabel->fill(['color' => 'indigo'])->forceFill(['workspace_id' => $acme->id])->save();
+            }
+
+            $seedTask = new Task([
+                'milestone_id' => $m2->id,
+                'title' => 'Configure Kanban Drag & Drop Persistence',
+                'description' => 'Persist task status moves and record activity audit entries.',
+                'status' => TaskStatus::InProgress,
+                'priority' => TaskPriority::High,
+                'due_date' => now()->addDays(5)->toDateString(),
+                'sort_order' => 1,
+            ]);
+            $seedTask->forceFill([
+                'uuid' => (string) Str::uuid(),
+                'workspace_id' => $acme->id,
+                'project_id' => $sampleProject->id,
+                'created_by' => $demoMember->id,
+                'task_number' => 1,
+            ])->saveQuietly();
+
+            $seedTask->assignees()->syncWithoutDetaching([
+                $demoMember->id => ['workspace_id' => $acme->id, 'assigned_by' => $demoMember->id],
+            ]);
+            $seedTask->labels()->syncWithoutDetaching([$backendLabel->id]);
         }
     }
 }

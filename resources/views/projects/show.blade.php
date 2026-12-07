@@ -9,6 +9,10 @@
             </x-button>
 
             <div class="flex flex-wrap items-center gap-2">
+                <x-button href="{{ route('workspaces.projects.tasks.index', [$workspace, $project]) }}">
+                    Kanban Board ({{ $project->tasks->count() }})
+                </x-button>
+
                 @can('update', $project)
                     <x-button href="{{ route('workspaces.projects.edit', [$workspace, $project]) }}" variant="secondary" size="sm">
                         Edit Project
@@ -75,9 +79,49 @@
         </x-card>
 
         <div class="grid gap-6 lg:grid-cols-3">
-            <!-- Milestones Panel -->
-            <div class="lg:col-span-2">
+            <!-- Milestones Panel & Project Documents -->
+            <div class="lg:col-span-2 space-y-6">
                 <livewire:project.project-milestones-panel :project="$project" />
+
+                <x-card title="Project Documents" description="Confidential project files stored on private disk with workspace-authorized downloads.">
+                    <div class="space-y-3">
+                        @forelse ($project->attachments as $document)
+                            <div class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3.5 py-2.5">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-medium text-slate-900">{{ $document->original_name }}</p>
+                                    <p class="text-xs text-slate-500">{{ $document->humanSize() }} &middot; by {{ $document->uploader->name }}</p>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <x-button href="{{ route('workspaces.attachments.download', [$workspace, $document]) }}" variant="secondary" size="sm">
+                                        Download
+                                    </x-button>
+                                    @can('delete', $document)
+                                        <form method="POST" action="{{ route('workspaces.attachments.destroy', [$workspace, $document]) }}">
+                                            @csrf
+                                            @method('DELETE')
+                                            <x-button type="submit" variant="ghost" size="sm" class="text-rose-600">Delete</x-button>
+                                        </form>
+                                    @endcan
+                                </div>
+                            </div>
+                        @empty
+                            <p class="text-sm text-slate-500">No project documents uploaded yet.</p>
+                        @endforelse
+                    </div>
+
+                    @can('create', [\App\Models\Attachment::class, $project])
+                        <form method="POST" action="{{ route('workspaces.projects.documents.store', [$workspace, $project]) }}" enctype="multipart/form-data" class="mt-4 border-t border-slate-100 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            @csrf
+                            <input
+                                type="file"
+                                name="file"
+                                required
+                                class="block text-sm text-slate-600 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700"
+                            >
+                            <x-button type="submit" size="sm">Upload Document</x-button>
+                        </form>
+                    @endcan
+                </x-card>
             </div>
 
             <!-- Project Members -->

@@ -63,7 +63,15 @@ class ProjectController extends Controller
 
     public function show(Workspace $workspace, Project $project): View
     {
-        $project->load(['workspace', 'creator', 'projectManager', 'members' => fn ($q) => $q->orderBy('users.name'), 'milestones']);
+        $project->load([
+            'workspace',
+            'creator',
+            'projectManager',
+            'members' => fn ($q) => $q->orderBy('users.name'),
+            'milestones.tasks',
+            'tasks',
+            'attachments' => fn ($q) => $q->with(['uploader', 'workspace', 'attachable.workspace'])->latest(),
+        ]);
 
         Gate::authorize('view', $project);
 

@@ -191,6 +191,18 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Tasks assigned to this user.
+     *
+     * @return BelongsToMany<Task, $this>
+     */
+    public function assignedTasks(): BelongsToMany
+    {
+        return $this->belongsToMany(Task::class, 'task_assignees')
+            ->withPivot(['workspace_id', 'assigned_by'])
+            ->withTimestamps();
+    }
+
+    /**
      * All workspaces this user belongs to via the workspace_user pivot table.
      *
      * @return BelongsToMany<Workspace, $this, WorkspaceUser, 'membership'>
