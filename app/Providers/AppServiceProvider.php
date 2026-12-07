@@ -50,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by($request->string('email')->lower()->toString().'|'.$request->ip());
         });
 
+        RateLimiter::for('api', function (Request $request): Limit {
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
         View::composer('layouts.app', function (BladeView $view): void {
             $context = app(WorkspaceContext::class);
 

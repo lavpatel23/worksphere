@@ -19,9 +19,17 @@ class EnsureUserIsActive
         $user = $request->user();
 
         if ($user !== null && ! $user->isActive()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'message' => __('Your account has been suspended. Please contact support.'),
+                ], 403);
+            }
+
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
 
             return redirect()
                 ->route('login')

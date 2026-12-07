@@ -27,6 +27,7 @@ class ResolveWorkspaceContext
             return $next($request);
         }
 
+        $hasSession = $request->hasSession();
         $routeWorkspace = $request->route('workspace');
 
         if ($routeWorkspace instanceof Workspace) {
@@ -42,16 +43,19 @@ class ResolveWorkspaceContext
 
             $this->workspaceContext->set($routeWorkspace, $role);
 
-            if ((int) $user->current_workspace_id !== (int) $routeWorkspace->id) {
+            if (! $request->is('api/*') && (int) $user->current_workspace_id !== (int) $routeWorkspace->id) {
                 $user->forceFill(['current_workspace_id' => $routeWorkspace->id])->saveQuietly();
             }
 
-            $request->session()->put('current_workspace_id', $routeWorkspace->id);
+            if ($hasSession) {
+                $request->session()->put('current_workspace_id', $routeWorkspace->id);
+            }
 
             return $next($request);
         }
 
-        $workspaceId = $request->session()->get('current_workspace_id') ?? $user->current_workspace_id;
+        $workspaceId = ($hasSession ? $request->session()->get('current_workspace_id') : null)
+            ?? $user->current_workspace_id;
         $resolved = null;
 
         if ($workspaceId !== null) {
@@ -70,14 +74,19 @@ class ResolveWorkspaceContext
 
         if ($resolved !== null) {
             $this->workspaceContext->set($resolved, $resolved->membership->role);
-            $request->session()->put('current_workspace_id', $resolved->id);
 
-            if ((int) $user->current_workspace_id !== (int) $resolved->id) {
+            if ($hasSession) {
+                $request->session()->put('current_workspace_id', $resolved->id);
+            }
+
+            if (! $request->is('api/*') && (int) $user->current_workspace_id !== (int) $resolved->id) {
                 $user->forceFill(['current_workspace_id' => $resolved->id])->saveQuietly();
             }
         } else {
             $this->workspaceContext->clear();
-            $request->session()->forget('current_workspace_id');
+            if ($hasSession) {
+                $request->session()->forget('current_workspace_id');
+            }
         }
 
         return $next($request);
