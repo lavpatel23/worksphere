@@ -5,6 +5,7 @@ namespace App\Observers;
 use App\Events\TaskStatusBroadcasted;
 use App\Models\Task;
 use App\Services\Activity\ActivityLogger;
+use App\Services\Analytics\WorkspaceAnalyticsService;
 use App\Services\Cache\WorkspaceCacheService;
 use Illuminate\Support\Facades\Auth;
 
@@ -13,11 +14,13 @@ class TaskObserver
     public function __construct(
         private readonly ActivityLogger $activityLogger,
         private readonly WorkspaceCacheService $cacheService,
+        private readonly WorkspaceAnalyticsService $analyticsService,
     ) {}
 
     public function created(Task $task): void
     {
         $this->cacheService->forgetWorkspaceSummary($task->workspace_id);
+        $this->analyticsService->forgetCache($task->workspace_id);
 
         $this->activityLogger->log(
             workspaceId: $task->workspace_id,
@@ -35,6 +38,7 @@ class TaskObserver
     public function updated(Task $task): void
     {
         $this->cacheService->forgetWorkspaceSummary($task->workspace_id);
+        $this->analyticsService->forgetCache($task->workspace_id);
 
         if ($task->wasChanged('status')) {
             $oldStatus = $task->getOriginal('status');

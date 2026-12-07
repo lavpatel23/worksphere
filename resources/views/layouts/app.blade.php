@@ -158,6 +158,22 @@
                             <span>Members</span>
                         </a>
 
+                        @if (($currentWorkspaceRole ?? null)?->canManageProjects())
+                            <a
+                                href="{{ route('workspaces.reports.index', $currentWorkspace) }}"
+                                @class([
+                                    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                                    'bg-indigo-50 text-indigo-700' => request()->routeIs('workspaces.reports.*'),
+                                    'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! request()->routeIs('workspaces.reports.*'),
+                                ])
+                            >
+                                <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                                </svg>
+                                <span>Reports</span>
+                            </a>
+                        @endif
+
                         @if (($currentWorkspaceRole ?? null)?->canManageSettings())
                             <a
                                 href="{{ route('workspaces.edit', $currentWorkspace) }}"
@@ -189,6 +205,27 @@
                                 <span>Billing &amp; Plans</span>
                             </a>
                         @endif
+                    </div>
+                @endif
+
+                @if (auth()->user()->isPlatformAdmin())
+                    <div class="pt-4">
+                        <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            Platform Admin
+                        </p>
+                        <a
+                            href="{{ route('admin.dashboard') }}"
+                            @class([
+                                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                                'bg-indigo-50 text-indigo-700' => request()->routeIs('admin.*'),
+                                'text-slate-600 hover:bg-slate-100 hover:text-slate-900' => ! request()->routeIs('admin.*'),
+                            ])
+                        >
+                            <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                            </svg>
+                            <span>Admin Console</span>
+                        </a>
                     </div>
                 @endif
             </nav>
@@ -232,6 +269,10 @@
                 </div>
 
                 <div class="flex items-center gap-3">
+                    <div class="hidden md:block">
+                        <livewire:search.global-search />
+                    </div>
+
                     @if (! auth()->user()->hasVerifiedEmail())
                         <a href="{{ route('verification.notice') }}" class="hidden sm:inline-flex">
                             <x-badge variant="warning">Unverified Email</x-badge>

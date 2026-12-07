@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AdminDashboardController;
 use App\Http\Controllers\Billing\BillingController;
 use App\Http\Controllers\Billing\StripeWebhookController;
 use App\Http\Controllers\DashboardController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Workspace\InvitationResponseController;
 use App\Http\Controllers\Workspace\WorkspaceController;
 use App\Http\Controllers\Workspace\WorkspaceInvitationController;
 use App\Http\Controllers\Workspace\WorkspaceMemberController;
+use App\Http\Controllers\Workspace\WorkspaceReportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -37,6 +39,8 @@ Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (
         Route::prefix('{workspace}')->group(function (): void {
             Route::get('/', [WorkspaceController::class, 'show'])->name('show');
             Route::post('/switch', [WorkspaceController::class, 'switch'])->name('switch');
+            Route::get('/reports', [WorkspaceReportController::class, 'index'])->name('reports.index');
+            Route::get('/reports/export', [WorkspaceReportController::class, 'exportPdf'])->name('reports.export');
 
             Route::get('/members', [WorkspaceMemberController::class, 'index'])->name('members.index');
             Route::post('/leave', [WorkspaceMemberController::class, 'leave'])->name('leave');
@@ -116,6 +120,21 @@ Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (
         });
     });
 });
+
+Route::middleware(['auth', 'active', 'verified', 'platform.admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function (): void {
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/users', [AdminDashboardController::class, 'users'])->name('users.index');
+        Route::post('/users/{user}/toggle-active', [AdminDashboardController::class, 'toggleUserActive'])->name('users.toggle-active');
+        Route::get('/workspaces', [AdminDashboardController::class, 'workspaces'])->name('workspaces.index');
+        Route::post('/workspaces/{workspace}/suspend', [AdminDashboardController::class, 'suspendWorkspace'])->name('workspaces.suspend');
+        Route::post('/workspaces/{workspace}/reactivate', [AdminDashboardController::class, 'reactivateWorkspace'])->name('workspaces.reactivate');
+        Route::get('/plans', [AdminDashboardController::class, 'plans'])->name('plans.index');
+        Route::patch('/plans/{plan}', [AdminDashboardController::class, 'updatePlan'])->name('plans.update');
+        Route::get('/webhooks', [AdminDashboardController::class, 'webhooks'])->name('webhooks.index');
+    });
 
 Route::middleware(['auth', 'active'])->prefix('notifications')->name('notifications.')->group(function (): void {
     Route::get('/', [NotificationController::class, 'index'])->name('index');

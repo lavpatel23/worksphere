@@ -31,6 +31,11 @@
                 <x-button href="{{ route('workspaces.members.index', $workspace) }}" variant="secondary">
                     Team Members ({{ $workspace->members_count }})
                 </x-button>
+                @if ($role->canManageProjects())
+                    <x-button href="{{ route('workspaces.reports.index', $workspace) }}" variant="secondary">
+                        Reports
+                    </x-button>
+                @endif
 
                 @can('update', $workspace)
                     <x-button href="{{ route('workspaces.edit', $workspace) }}">

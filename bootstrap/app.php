@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\EnsureWorkspaceRole;
 use App\Http\Middleware\ResolveWorkspaceContext;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'active' => EnsureUserIsActive::class,
+            'platform.admin' => EnsurePlatformAdmin::class,
             'workspace' => ResolveWorkspaceContext::class,
             'workspace.role' => EnsureWorkspaceRole::class,
         ]);
