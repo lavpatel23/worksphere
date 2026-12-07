@@ -2,18 +2,23 @@
 
 namespace App\Observers;
 
+use App\Events\TaskStatusBroadcasted;
 use App\Models\Task;
 use App\Services\Activity\ActivityLogger;
+use App\Services\Cache\WorkspaceCacheService;
 use Illuminate\Support\Facades\Auth;
 
 class TaskObserver
 {
     public function __construct(
         private readonly ActivityLogger $activityLogger,
+        private readonly WorkspaceCacheService $cacheService,
     ) {}
 
     public function created(Task $task): void
     {
+        $this->cacheService->forgetWorkspaceSummary($task->workspace_id);
+
         $this->activityLogger->log(
             workspaceId: $task->workspace_id,
             actor: Auth::user(),
@@ -29,6 +34,8 @@ class TaskObserver
 
     public function updated(Task $task): void
     {
+        $this->cacheService->forgetWorkspaceSummary($task->workspace_id);
+
         if ($task->wasChanged('status')) {
             $oldStatus = $task->getOriginal('status');
             $oldValue = $oldStatus instanceof \BackedEnum ? $oldStatus->value : (string) $oldStatus;
@@ -44,6 +51,8 @@ class TaskObserver
                     'new_status' => $task->status->value,
                 ],
             );
+
+            event(TaskStatusBroadcasted::fromTask($task));
 
             return;
         }

@@ -7,6 +7,7 @@ use App\Models\Task;
 use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\BroadcastMessage;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -25,7 +26,13 @@ class TaskCommentMentionNotification extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        $channels = ['database', 'broadcast'];
+
+        if ($notifiable instanceof User && $notifiable->effectiveNotificationPreferences()['email_notifications']) {
+            $channels[] = 'mail';
+        }
+
+        return $channels;
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -57,5 +64,10 @@ class TaskCommentMentionNotification extends Notification implements ShouldQueue
             'mentioned_by' => $this->mentionedBy->name,
             'message' => "{$this->mentionedBy->name} mentioned you on \"{$this->task->title}\".",
         ];
+    }
+
+    public function toBroadcast(object $notifiable): BroadcastMessage
+    {
+        return new BroadcastMessage($this->toArray($notifiable));
     }
 }

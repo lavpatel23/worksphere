@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Profile\ProfileController;
 use App\Http\Controllers\Project\MilestoneController;
 use App\Http\Controllers\Project\ProjectController;
@@ -94,6 +95,12 @@ Route::middleware(['auth', 'active', 'verified', 'workspace'])->group(function (
             });
         });
     });
+});
+
+Route::middleware(['auth', 'active'])->prefix('notifications')->name('notifications.')->group(function (): void {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
+    Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+    Route::post('/{notification}/read', [NotificationController::class, 'markAsRead'])->name('read');
 });
 
 Route::middleware(['auth', 'active'])->prefix('profile')->name('profile.')->group(function (): void {

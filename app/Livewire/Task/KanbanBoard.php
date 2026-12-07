@@ -15,12 +15,16 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class KanbanBoard extends Component
 {
     #[Locked]
     public int $projectId;
+
+    #[Locked]
+    public int $workspaceId;
 
     public string $search = '';
 
@@ -43,6 +47,13 @@ class KanbanBoard extends Component
         $project->loadMissing('workspace');
         Gate::authorize('view', $project);
         $this->projectId = $project->id;
+        $this->workspaceId = $project->workspace_id;
+    }
+
+    #[On('echo-private:workspace.{workspaceId},TaskStatusBroadcasted')]
+    public function handleBroadcastedTaskStatus(): void
+    {
+        unset($this->columns, $this->project);
     }
 
     #[Computed]

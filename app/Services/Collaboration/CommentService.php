@@ -6,6 +6,7 @@ use App\Models\Comment;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Notifications\TaskCommentAddedNotification;
 use App\Notifications\TaskCommentMentionNotification;
 use App\Services\Activity\ActivityLogger;
 use Illuminate\Database\Eloquent\Model;
@@ -46,7 +47,8 @@ class CommentService
         );
 
         if ($commentable instanceof Task) {
-            $this->notifyMentionedMembers($comment, $commentable, $workspace, $author);
+            $mentionedIds = $this->notifyMentionedMembers($comment, $commentable, $workspace, $author);
+            $this->notifyTaskParticipants($comment, $commentable, $author, $mentionedIds);
         }
 
         return $comment;
@@ -73,15 +75,17 @@ class CommentService
 
     /**
      * Parse @email mentions from comment body and notify matching workspace members.
+     *
+     * @return array<int, int>
      */
-    private function notifyMentionedMembers(Comment $comment, Task $task, Workspace $workspace, User $author): void
+    private function notifyMentionedMembers(Comment $comment, Task $task, Workspace $workspace, User $author): array
     {
         preg_match_all('/@([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})/', $comment->body, $matches);
 
         $emails = array_values(array_unique(array_map('strtolower', $matches[1] ?? [])));
 
         if ($emails === []) {
-            return;
+            return [];
         }
 
         $mentionedUsers = $workspace->members()
@@ -91,6 +95,29 @@ class CommentService
 
         foreach ($mentionedUsers as $mentioned) {
             $mentioned->notify(new TaskCommentMentionNotification($comment, $task, $author));
+        }
+
+        return $mentionedUsers->pluck('id')->all();
+    }
+
+    /**
+     * Notify task assignees and creator when a new comment is added (excluding author and already-mentioned users).
+     *
+     * @param  array<int, int>  $alreadyNotifiedIds
+     */
+    private function notifyTaskParticipants(Comment $comment, Task $task, User $author, array $alreadyNotifiedIds): void
+    {
+        $task->loadMissing(['assignees', 'creator']);
+
+        $excludeIds = array_merge([$author->id], $alreadyNotifiedIds);
+
+        $participants = $task->assignees
+            ->push($task->creator)
+            ->filter(fn (?User $user): bool => $user !== null && ! in_array($user->id, $excludeIds, true))
+            ->unique('id');
+
+        foreach ($participants as $participant) {
+            $participant->notify(new TaskCommentAddedNotification($comment, $task, $author));
         }
     }
 
